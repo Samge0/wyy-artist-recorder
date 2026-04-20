@@ -184,10 +184,18 @@ class WyyAPI:
             'user_vip_expire_time': 'VIP到期时间',
         }
 
+        # URL类型的字段，需要提取文件名进行比较（与MD5计算逻辑保持一致）
+        url_fields = {'artist_avatar', 'artist_cover', 'user_avatar_url', 'user_background_url'}
+
         changes = []
         for key, name in field_names.items():
             old_value = old_record.get(key)
             new_value = new_record.get(key)
+
+            # 对于URL类型字段，提取文件名进行比较
+            if key in url_fields:
+                old_value = self.extract_url_filename(old_value)
+                new_value = self.extract_url_filename(new_value)
 
             # 处理None值的比较
             if old_value != new_value:
