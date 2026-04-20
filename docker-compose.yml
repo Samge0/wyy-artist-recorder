@@ -1,0 +1,15 @@
+services:
+  wyy-artist-recorder:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wyy-artist-recorder
+    env_file:
+      - .env
+    networks:
+      - wyy-network
+    restart: unless-stopped
+
+networks:
+  wyy-network:
+    driver: bridge
