@@ -222,6 +222,11 @@ docker run -d \
 ## 鸣谢
 - [网易云音乐第三方 Node.js API-neteasecloudmusicapienhanced/api-enhanced](https://github.com/neteasecloudmusicapienhanced/api-enhanced)
 
+## 相关截图
+<img width="563" height="392" alt="image" src="https://github.com/user-attachments/assets/2f137161-5263-4160-90ff-537e0ea40ff9" />
+
+<img width="1350" height="468" alt="image" src="https://github.com/user-attachments/assets/7a4c745b-2fdb-4d8c-9ec0-501f3be6106c" />
+
 ## 许可证
 
 MIT
