@@ -227,6 +227,10 @@ docker run -d \
 
 <img width="1350" height="468" alt="image" src="https://github.com/user-attachments/assets/7a4c745b-2fdb-4d8c-9ec0-501f3be6106c" />
 
+<img width="473" height="581" alt="image" src="https://github.com/user-attachments/assets/8a0c1690-62d4-44bf-96bc-7082617024db" />
+
+<img width="757" height="554" alt="image" src="https://github.com/user-attachments/assets/73f99981-c631-4adc-9f41-48cf8569f930" />
+
 ## 许可证
 
 MIT
