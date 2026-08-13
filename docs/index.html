@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网易云音乐歌手状态记录工具 - 定时监控歌手信息变化</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            400: '#e95db4',
+                            500: '#d8419c',
+                            600: '#c7358a',
+                            700: '#a8296e'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Noto Sans SC', 'Inter', 'system-ui', 'sans-serif'],
+                        serif: ['Noto Serif SC', 'Manrope', 'serif']
+                    },
+                    boxShadow: {
+                        'soft': '0 8px 32px rgba(216, 65, 156, 0.1)',
+                        'glass': '0 8px 32px rgba(0, 0, 0, 0.08)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans SC', 'Inter', system-ui, sans-serif;
+            background: linear-gradient(135deg, #fef7fb 0%, #faf5fc 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #d8419c 0%, #e95db4 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .icon-gradient {
+            background: linear-gradient(135deg, #d8419c 0%, #c7358a 100%);
+        }
+        .hero-gradient {
+            background: linear-gradient(135deg, rgba(216, 65, 156, 0.05) 0%, rgba(233, 93, 180, 0.03) 100%);
+        }
+        details[open] summary ~ * {
+            animation: sweep 0.3s ease-in-out;
+        }
+        @keyframes sweep {
+            0% { opacity: 0; transform: translateY(-10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased">
+    <!-- Navigation -->
+    <nav class="fixed top-0 w-full z-50 glass-card border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-3">
+                    <img src="icon.png" alt="网易云音乐歌手状态记录工具" class="w-9 h-9 rounded-lg">
+                    <span class="font-semibold text-lg text-gray-900">WYY Artist Recorder</span>
+                </div>
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#features" class="text-gray-600 hover:text-brand-500 transition-colors">功能特性</a>
+                    <a href="#how-it-works" class="text-gray-600 hover:text-brand-500 transition-colors">工作原理</a>
+                    <a href="#faq" class="text-gray-600 hover:text-brand-500 transition-colors">常见问题</a>
+                    <a href="https://github.com/samge/wyy-artist-recorder" target="_blank" class="text-gray-600 hover:text-brand-500 transition-colors flex items-center space-x-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                        <span>GitHub</span>
+                    </a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="#quick-start" class="bg-brand-500 hover:bg-brand-600 text-white px-5 py-2.5 rounded-lg font-medium transition-all shadow-soft hover:shadow-lg transform hover:-translate-y-0.5">
+                        快速开始
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="pt-32 pb-20 hero-gradient">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-4xl mx-auto">
+                <h1 class="text-5xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
+                    网易云音乐<br>
+                    <span class="gradient-text">歌手状态记录工具</span>
+                </h1>
+                <p class="text-xl text-gray-600 mb-10 max-w-2xl mx-auto leading-relaxed">
+                    定时监控网易云音乐歌手信息变化，记录数据变更并发送通知。让您的音乐数据追踪更智能化。
+                </p>
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <a href="#quick-start" class="w-full sm:w-auto bg-brand-500 hover:bg-brand-600 text-white px-8 py-4 rounded-xl font-semibold transition-all shadow-soft hover:shadow-lg transform hover:-translate-y-0.5 text-center">
+                        立即开始使用
+                    </a>
+                    <a href="https://github.com/samge/wyy-artist-recorder" target="_blank" class="w-full sm:w-auto glass-card text-gray-700 hover:text-brand-500 px-8 py-4 rounded-xl font-semibold transition-all hover:shadow-lg text-center flex items-center justify-center space-x-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                        <span>查看源代码</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">功能特性</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto">强大而灵活的工具，满足您的所有音乐数据监控需求</p>
+            </div>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Feature 1 -->
+                <div class="glass-card rounded-2xl p-8 hover:shadow-soft transition-all duration-300 transform hover:-translate-y-1">
+                    <div class="icon-gradient w-14 h-14 rounded-xl flex items-center justify-center mb-6 shadow-lg">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">定时监控</h3>
+                    <p class="text-gray-600 leading-relaxed">定时监控歌手详情（默认每小时），自动抓取最新数据，确保不遗漏任何重要变化</p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="glass-card rounded-2xl p-8 hover:shadow-soft transition-all duration-300 transform hover:-translate-y-1">
+                    <div class="icon-gradient w-14 h-14 rounded-xl flex items-center justify-center mb-6 shadow-lg">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">详细数据记录</h3>
+                    <p class="text-gray-600 leading-relaxed">记录歌手和用户的详细状态信息，包括专辑数量、音乐数量、MV数量等全方位数据</p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="glass-card rounded-2xl p-8 hover:shadow-soft transition-all duration-300 transform hover:-translate-y-1">
+                    <div class="icon-gradient w-14 h-14 rounded-xl flex items-center justify-center mb-6 shadow-lg">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">MD5去重</h3>
+                    <p class="text-gray-600 leading-relaxed">智能MD5去重机制，仅保存变化的数据，避免重复记录，节省存储空间</p>
+                </div>
+
+                <!-- Feature 4 -->
+                <div class="glass-card rounded-2xl p-8 hover:shadow-soft transition-all duration-300 transform hover:-translate-y-1">
+                    <div class="icon-gradient w-14 h-14 rounded-xl flex items-center justify-center mb-6 shadow-lg">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">变更备注</h3>
+                    <p class="text-gray-600 leading-relaxed">自动生成变更备注，对比前后差异，清晰展示每次数据变化的具体内容</p>
+                </div>
+
+                <!-- Feature 5 -->
+                <div class="glass-card rounded-2xl p-8 hover:shadow-soft transition-all duration-300 transform hover:-translate-y-1">
+                    <div class="icon-gradient w-14 h-14 rounded-xl flex items-center justify-center mb-6 shadow-lg">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">微信推送通知</h3>
+                    <p class="text-gray-600 leading-relaxed">支持Server酱微信推送通知，数据变化时第一时间接收提醒，随时随地掌握动态</p>
+                </div>
+
+                <!-- Feature 6 -->
+                <div class="glass-card rounded-2xl p-8 hover:shadow-soft transition-all duration-300 transform hover:-translate-y-1">
+                    <div class="icon-gradient w-14 h-14 rounded-xl flex items-center justify-center mb-6 shadow-lg">
+                        <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-900 mb-3">Docker一键部署</h3>
+                    <p class="text-gray-600 leading-relaxed">提供完整的Docker支持，一键部署，开箱即用，支持内置MySQL或连接已有数据库</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How it works Section -->
+    <section id="how-it-works" class="py-20 bg-white/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">工作原理</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto">简单的三步流程，轻松监控歌手数据变化</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-8">
+                <!-- Step 1 -->
+                <div class="text-center">
+                    <div class="glass-card rounded-2xl p-8 mb-6 inline-block">
+                        <div class="icon-gradient w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                            <span class="text-2xl font-bold text-white">1</span>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-3">配置监控参数</h3>
+                        <p class="text-gray-600">设置环境变量，配置数据库连接、API地址和要监控的歌手ID列表</p>
+                    </div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="text-center">
+                    <div class="glass-card rounded-2xl p-8 mb-6 inline-block">
+                        <div class="icon-gradient w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                            <span class="text-2xl font-bold text-white">2</span>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-3">自动定时监控</h3>
+                        <p class="text-gray-600">程序按设定间隔自动获取歌手数据，MD5去重并记录变化到数据库</p>
+                    </div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="text-center">
+                    <div class="glass-card rounded-2xl p-8 mb-6 inline-block">
+                        <div class="icon-gradient w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg">
+                            <span class="text-2xl font-bold text-white">3</span>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900 mb-3">接收变化通知</h3>
+                        <p class="text-gray-600">发现数据变化时自动生成备注说明，并通过Server酱推送微信通知</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Start Section -->
+    <section id="quick-start" class="py-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">快速开始</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto">选择适合您的部署方式，快速开始监控歌手数据变化</p>
+            </div>
+            
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Docker方式 -->
+                <div class="glass-card rounded-2xl p-8">
+                    <div class="flex items-center mb-6">
+                        <div class="icon-gradient w-12 h-12 rounded-lg flex items-center justify-center mr-4 shadow-lg">
+                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M13.983 11.078h2.119a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.119a.185.185 0 00-.185.185v1.888c0 .102.083.185.185.185m-2.954-5.43h2.118a.186.186 0 00.186-.186V3.574a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.186m0 2.716h2.118a.187.187 0 00.186-.186V6.29a.186.186 0 00-.186-.185h-2.118a.185.185 0 00-.185.185v1.887c0 .102.082.185.185.186m-2.93 0h2.12a.186.186 0 00.184-.186V6.29a.185.185 0 00-.185-.185H8.1a.185.185 0 00-.185.185v1.887c0 .102.083.185.185.186m-2.964 0h2.119a.186.186 0 00.185-.186V6.29a.185.185 0 00-.185-.185H5.136a.186.186 0 00-.186.185v1.887c0 .102.084.185.186.186m5.893 2.715h2.118a.186.186 0 00.186-.185V9.006a.186.186 0 00-.186-.186h-2.118a.185.185 0 00-.185.185v1.888c0 .102.082.185.185.185m-2.93 0h2.12a.185.185 0 00.184-.185V9.006a.185.185 0 00-.184-.186h-2.12a.185.185 0 00-.184.185v1.888c0 .102.083.185.185.185m-2.964 0h2.119a.185.185 0 00.185-.185V9.006a.185.185 0 00-.185-.186h-2.12a.186.186 0 00-.185.186v1.887c0 .102.084.185.186.185m-2.92 0h2.12a.186.186 0 00.184-.185V9.006a.186.186 0 00-.184-.186h-2.12a.186.186 0 00-.186.186v1.887c0 .102.084.185.186.185M23.763 9.89c-.065-.051-.672-.51-1.954-.51-.338.001-.676.03-1.01.087-.248-1.7-1.653-2.53-1.716-2.566l-.344-.199-.226.327c-.284.438-.49.922-.612 1.43-.23.97-.09 1.882.403 2.661-.595.332-1.55.413-1.744.42H.751a.751.751 0 00-.75.748 11.376 11.376 0 00.692 4.062c.545 1.428 1.355 2.48 2.41 3.124 1.18.723 3.1 1.137 5.275 1.137.983.003 1.963-.086 2.93-.266a12.248 12.248 0 003.823-1.389c.98-.567 1.86-1.288 2.61-2.136 1.252-1.418 1.998-2.997 2.553-4.4h.221c1.372 0 2.215-.549 2.68-1.009.309-.293.55-.65.707-1.046l.098-.288z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900">Docker部署</h3>
+                    </div>
+                    <p class="text-gray-600 mb-4">推荐方式，无需本地Python环境，一键启动完整服务</p>
+                    <div class="bg-gray-50 rounded-lg p-4 font-mono text-sm space-y-2">
+                        <p class="text-gray-500"># 1. 克隆项目</p>
+                        <p class="text-white">git clone https://github.com/samge/wyy-artist-recorder.git</p>
+                        <p class="text-gray-500 mt-3"># 2. 配置环境变量</p>
+                        <p class="text-white">cp .env.example .env</p>
+                        <p class="text-gray-500 mt-3"># 3. 启动服务（含MySQL）</p>
+                        <p class="text-white">docker-compose -f docker-compose.with-mysql.yml up -d --build</p>
+                    </div>
+                </div>
+
+                <!-- 本地运行方式 -->
+                <div class="glass-card rounded-2xl p-8">
+                    <div class="flex items-center mb-6">
+                        <div class="icon-gradient w-12 h-12 rounded-lg flex items-center justify-center mr-4 shadow-lg">
+                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm0 7.5a2.5 2.5 0 110 5 2.5 2.5 0 010-5zm-4 12.5a4 4 0 01-4-4c0-1.858 1.283-3.416 3.007-3.87a4.001 4.001 0 017.986 0A3.977 3.977 0 0118 16a4 4 0 01-4 4H8z"/>
+                            </svg>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-900">本地运行</h3>
+                    </div>
+                    <p class="text-gray-600 mb-4">适合开发者，需要本地Python环境和MySQL数据库</p>
+                    <div class="bg-gray-50 rounded-lg p-4 font-mono text-sm space-y-2">
+                        <p class="text-gray-500"># 1. 安装依赖</p>
+                        <p class="text-white">pip install -r requirements.txt</p>
+                        <p class="text-gray-500 mt-3"># 2. 初始化数据库</p>
+                        <p class="text-white">执行 sql/init.sql 脚本</p>
+                        <p class="text-gray-500 mt-3"># 3. 运行程序</p>
+                        <p class="text-white">python src/main.py</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tech Stack Section -->
+    <section class="py-20 bg-white/50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">技术栈</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto">基于成熟稳定的技术构建，确保可靠性和性能</p>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+                <div class="glass-card rounded-xl p-6 text-center">
+                    <div class="w-12 h-12 mx-auto mb-3 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">Py</span>
+                    </div>
+                    <p class="text-sm font-medium text-gray-700">Python 3.12</p>
+                </div>
+                <div class="glass-card rounded-xl p-6 text-center">
+                    <div class="w-12 h-12 mx-auto mb-3 rounded-lg bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">DB</span>
+                    </div>
+                    <p class="text-sm font-medium text-gray-700">MySQL 8.0</p>
+                </div>
+                <div class="glass-card rounded-xl p-6 text-center">
+                    <div class="w-12 h-12 mx-auto mb-3 rounded-lg bg-gradient-to-br from-green-500 to-green-600 flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">RQ</span>
+                    </div>
+                    <p class="text-sm font-medium text-gray-700">requests</p>
+                </div>
+                <div class="glass-card rounded-xl p-6 text-center">
+                    <div class="w-12 h-12 mx-auto mb-3 rounded-lg bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">PY</span>
+                    </div>
+                    <p class="text-sm font-medium text-gray-700">pymysql</p>
+                </div>
+                <div class="glass-card rounded-xl p-6 text-center">
+                    <div class="w-12 h-12 mx-auto mb-3 rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">TZ</span>
+                    </div>
+                    <p class="text-sm font-medium text-gray-700">pytz</p>
+                </div>
+                <div class="glass-card rounded-xl p-6 text-center">
+                    <div class="w-12 h-12 mx-auto mb-3 rounded-lg bg-gradient-to-br from-pink-500 to-pink-600 flex items-center justify-center">
+                        <span class="text-white font-bold text-lg">ENV</span>
+                    </div>
+                    <p class="text-sm font-medium text-gray-700">python-dotenv</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section id="faq" class="py-20">
+        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">常见问题</h2>
+                <p class="text-gray-600">快速了解项目使用中的常见问题</p>
+            </div>
+            
+            <div class="space-y-4">
+                <details class="glass-card rounded-xl overflow-hidden group">
+                    <summary class="flex justify-between items-center cursor-pointer p-6 font-medium text-gray-900 hover:text-brand-500 transition-colors">
+                        <span>如何获取网易云音乐歌手ID？</span>
+                        <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <div class="px-6 pb-6 text-gray-600 leading-relaxed">
+                        访问网易云音乐网页版，进入歌手页面，URL中的数字部分即为歌手ID。例如：https://music.163.com/#/artist?id=122448251 中的 122448251 就是歌手ID。
+                    </div>
+                </details>
+
+                <details class="glass-card rounded-xl overflow-hidden group">
+                    <summary class="flex justify-between items-center cursor-pointer p-6 font-medium text-gray-900 hover:text-brand-500 transition-colors">
+                        <span>支持同时监控多个歌手吗？</span>
+                        <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <div class="px-6 pb-6 text-gray-600 leading-relaxed">
+                        支持！在环境变量配置中，ARTIST_IDS 参数支持多个歌手ID，用逗号分隔即可。例如：ARTIST_IDS=122448251,123456789,987654321
+                    </div>
+                </details>
+
+                <details class="glass-card rounded-xl overflow-hidden group">
+                    <summary class="flex justify-between items-center cursor-pointer p-6 font-medium text-gray-900 hover:text-brand-500 transition-colors">
+                        <span>如何配置Server酱微信推送？</span>
+                        <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <div class="px-6 pb-6 text-gray-600 leading-relaxed">
+                        1. 访问 Server酱官网 (https://sct.ftqq.com/) 注册账号；2. 获取您的 SendKey；3. 在 .env 文件中配置 SERVER_CHAN_SEND_KEY=your_send_key。配置完成后，数据变化时将自动推送微信通知。
+                    </div>
+                </details>
+
+                <details class="glass-card rounded-xl overflow-hidden group">
+                    <summary class="flex justify-between items-center cursor-pointer p-6 font-medium text-gray-900 hover:text-brand-500 transition-colors">
+                        <span>数据库数据会持久化保存吗？</span>
+                        <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <div class="px-6 pb-6 text-gray-600 leading-relaxed">
+                        使用Docker部署时，MySQL数据会持久化存储在Docker volume中。即使容器重启或删除，数据仍然保留。如果使用 docker-compose down -v 命令，则会删除包括数据在内的所有内容。
+                    </div>
+                </details>
+
+                <details class="glass-card rounded-xl overflow-hidden group">
+                    <summary class="flex justify-between items-center cursor-pointer p-6 font-medium text-gray-900 hover:text-brand-500 transition-colors">
+                        <span>如何查看和分析记录的数据？</span>
+                        <svg class="w-5 h-5 text-gray-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </summary>
+                    <div class="px-6 pb-6 text-gray-600 leading-relaxed">
+                        可以通过MySQL客户端连接数据库进行查询。使用 docker-compose 部署时，可执行：docker exec -it wyy-mysql mysql -u root -pwyy_password --default-character-set=utf8mb4 -e "USE wyy_artist; SELECT * FROM artist_records;"
+                    </div>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-12 border-t border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-3 mb-4 md:mb-0">
+                    <img src="icon.png" alt="网易云音乐歌手状态记录工具" class="w-8 h-8 rounded-lg">
+                    <span class="font-semibold text-gray-900">WYY Artist Recorder</span>
+                </div>
+                <div class="flex items-center space-x-6 text-sm text-gray-600">
+                    <a href="https://github.com/samge/wyy-artist-recorder" target="_blank" class="hover:text-brand-500 transition-colors flex items-center space-x-2">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                        <span>GitHub</span>
+                    </a>
+                    <span>MIT 许可证</span>
+                </div>
+            </div>
+            <div class="mt-8 text-center text-sm text-gray-500">
+                <p>特别感谢 <a href="https://github.com/neteasecloudmusicapienhanced/api-enhanced" target="_blank" class="text-brand-500 hover:text-brand-600">网易云音乐第三方 Node.js API</a></p>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
